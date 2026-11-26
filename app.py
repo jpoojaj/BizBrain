@@ -1,177 +1,142 @@
-import streamlit as st
-import speech_recognition as sr
-import google.generativeai as genai
-from google.generativeai import GenerativeModel
-import time
-from PIL import Image
-import pytesseract
-import fitz  # PyMuPDF
 import io
 import pandas as pd
+import requests
+import streamlit as st
+from pypdf import PdfReader
+from PIL import Image
 
-# Configure Google Gemini API
-GENAI_API_KEY = "AIzaSyCdPyNKD65zpfamZoPclmUKiFpGqh1THF8"
-genai.configure(api_key=GENAI_API_KEY)
-model = GenerativeModel(model_name="gemini-1.5-pro-latest")
+st.set_page_config(page_title="BizBrain AI", page_icon="🧠", layout="wide")
 
-# Function to get audio input from the user (still present but optional now)
-def get_audio():
-    r = sr.Recognizer()
-    with sr.Microphone() as source:
-        st.write("🎙 Listening...")
-        audio = r.listen(source)
-        said = ""
-        try:
-            said = r.recognize_google(audio)
-            st.write("You said:", said)
-        except sr.UnknownValueError:
-            st.write("Sorry, I did not understand that.")
-        except sr.RequestError:
-            st.write("Speech recognition service is unavailable.")
-    return said
+MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]
+PERSONAS = {
+    "Friendly": "You are a warm, encouraging assistant.",
+    "Professional": "You are a concise, formal business assistant.",
+    "Witty": "You are a helpful assistant with light humor.",
+}
 
-# Function to interact with Gemini
-def chat_with_gemini(prompt):
+st.markdown("""<style>
+.hero{padding:1.8rem 2rem;border-radius:18px;background:linear-gradient(135deg,#6C5CE7,#00B8D4);color:#fff;margin-bottom:1.2rem}
+.hero h1{margin:0;font-size:2.1rem}.hero p{margin:.3rem 0 0;opacity:.95}
+</style>
+<div class="hero"><h1>🧠 BizBrain AI</h1>
+<p>One workspace for chat, writing, documents and data, powered by Google Gemini.</p></div>""",
+unsafe_allow_html=True)
+
+
+def api_key():
     try:
-        response = model.generate_content(prompt)
-        return response.text
-    except Exception as e:
-        st.write("Error communicating with Gemini API:", e)
+        k = st.secrets.get("GEMINI_API_KEY")
+    except Exception:
+        k = None
+    return k or st.session_state.get("user_key")
+
+
+def ask(prompt, system=""):
+    key = api_key()
+    if not key:
+        st.info("Add a Gemini key in the sidebar to use the AI features.")
         return ""
-
-# Function to extract text from PDF using PyMuPDF
-def extract_text_from_pdf(uploaded_pdf):
-    text = ""
-    try:
-        with fitz.open(stream=uploaded_pdf.read(), filetype="pdf") as doc:
-            for page in doc:
-                text += page.get_text()
-    except Exception as e:
-        st.error(f"Failed to extract text: {e}")
-    return text
-
-# Function to create chatbot personalities
-def create_personality_bot(bot_type, user_input):
-    if bot_type == "Friendly Bot":
-        prompt = f"Act like a friendly assistant and respond warmly to: {user_input}"
-    elif bot_type == "Professional Bot":
-        prompt = f"Act like a professional business assistant and answer formally: {user_input}"
-    elif bot_type == "Funny Bot":
-        prompt = f"Add a touch of humor and act like a fun chatbot. User asked: {user_input}"
-    else:
-        prompt = user_input
-    return chat_with_gemini(prompt)
-
-# UI Function for BizBrain AI Chatbot
-def bizbrain_ai_chatbot():
-    chatbot_type = st.selectbox("Choose your chatbot personality:", ["Friendly Bot", "Professional Bot", "Funny Bot"])
-    option = st.radio("Choose your input method:", ("Text", "Voice"))
-
-    if option == "Text":
-        user_input = st.text_input("You:", key="text_input")
-        if st.button("Send"):
-            if user_input:
-                st.write("You:", user_input)
-                response = create_personality_bot(chatbot_type, user_input)
-                st.write("BizBrain AI:", response)
-    else:
-        if st.button("🎤 Speak"):
-            user_input = get_audio()
-            if user_input:
-                response = create_personality_bot(chatbot_type, user_input)
-                st.write("BizBrain AI:", response)
-
-# UI Function for AI Content Generator
-def ai_content_generator():
-    st.subheader("✍️ AI Content Generator")
-
-    content_type = st.radio("Select content type:", 
-                            ["Formal Letter", "Formal Email", "Story Creation", "Blog Writing", "Social Media Post"])
-
-    content_input = st.text_area("Enter the topic / purpose / keywords:")
-
-    if st.button("Generate"):
-        if content_type == "Formal Letter":
-            prompt = f"Write a formal letter regarding: {content_input}"
-        elif content_type == "Formal Email":
-            prompt = f"Compose a professional email about: {content_input}"
-        elif content_type == "Story Creation":
-            prompt = f"Create a short and engaging story based on: {content_input}"
-        elif content_type == "Blog Writing":
-            prompt = f"Write an informative and well-structured blog post on: {content_input}"
-        elif content_type == "Social Media Post":
-            prompt = f"Generate a catchy and engaging social media post about: {content_input}"
-        else:
-            prompt = content_input
-
-        response = chat_with_gemini(prompt)
-        st.subheader("📝 Generated Output")
-        st.write(response)
-
-# UI Function for Student Productivity Toolkit
-def student_productivity_toolkit():
-    st.subheader("📚 Student Productivity Toolkit")
-
-    tool = st.radio("Choose a feature:", ["Image Analysis", "PDF Analysis", "CSV Data Analysis"])
-
-    if tool == "Image Analysis":
-        uploaded_images = st.file_uploader("Upload image(s) to analyze text", type=["png", "jpg", "jpeg"], accept_multiple_files=True)
-
-        if uploaded_images:
-            for uploaded_file in uploaded_images:
-                image = Image.open(uploaded_file)
-                st.image(image, caption=f"Uploaded: {uploaded_file.name}", use_column_width=True)
-
-                with st.spinner("Analyzing Image..."):
-                    extracted_text = pytesseract.image_to_string(image)
-                st.success("Text Extracted:")
-                st.text_area(f"Text from {uploaded_file.name}", extracted_text, height=200)
-
-    elif tool == "PDF Analysis":
-        uploaded_pdfs = st.file_uploader("Upload PDF(s) to analyze text", type=["pdf"], accept_multiple_files=True)
-
-        if uploaded_pdfs:
-            for pdf_file in uploaded_pdfs:
-                with st.spinner(f"Extracting text from {pdf_file.name}..."):
-                    pdf_text = extract_text_from_pdf(pdf_file)
-                st.success(f"Text extracted from {pdf_file.name}:")
-                st.text_area(f"Text from {pdf_file.name}", pdf_text, height=300)
-
-    elif tool == "CSV Data Analysis":
-        uploaded_csv = st.file_uploader("Upload CSV file to analyze data", type=["csv"])
-
-        if uploaded_csv:
+    body = {"contents": [{"parts": [{"text": prompt}]}]}
+    if system:
+        body["systemInstruction"] = {"parts": [{"text": system}]}
+    last = None
+    for m in MODELS:
+        r = requests.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
+            params={"key": key}, json=body, timeout=90)
+        if r.status_code == 200:
             try:
-                df = pd.read_csv(uploaded_csv, encoding_errors='ignore')
-                st.write("📋 Uploaded CSV Data:")
-                st.dataframe(df)
+                return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+            except (KeyError, IndexError):
+                return "No response was returned for that request."
+        last = r.status_code
+        if last in (401, 403):
+            break
+    st.error(f"The AI service returned status {last}. Check the key and try again.")
+    return ""
 
-                query = st.text_input("Ask a question about the CSV data:", key="csv_query")
-                if st.button("Analyze CSV") and query:
-                    csv_prompt = f"Analyze the following data and answer the question: {query}\n\n{df.head(10).to_string()}"
-                    csv_response = chat_with_gemini(csv_prompt)
-                    st.write("BizBrain AI:", csv_response)
 
-            except Exception as e:
-                st.error(f"Error reading CSV file: {e}")
+with st.sidebar:
+    st.header("Settings")
+    name = st.text_input("Your name")
+    try:
+        has_secret = bool(st.secrets.get("GEMINI_API_KEY"))
+    except Exception:
+        has_secret = False
+    if not has_secret:
+        st.text_input("Gemini API key (kept for this session only)", type="password", key="user_key")
+        st.caption("Free key at aistudio.google.com")
+    persona = st.selectbox("Chat personality", list(PERSONAS))
 
-# Main function
-def main():
-    st.set_page_config(page_title="BizBrain AI", page_icon="🧠")
-    st.title("🧠 BizBrain AI")
+if name:
+    st.subheader(f"Hi {name} 👋")
 
-    user_name = st.text_input("Enter your name:", key="name")
-    if user_name:
-        st.subheader(f"Hi {user_name}! 👋")
+tab_chat, tab_write, tab_pdf, tab_csv, tab_img = st.tabs(
+    ["💬 Chat", "✍️ Writer", "📄 PDF", "📊 CSV analysis", "🖼️ Image text"])
 
-    selected_tool = st.radio("Choose a Tool:", ["Student Productivity Toolkit", "AI Content Generator", "BizBrain AI Chatbot"], horizontal=True)
+with tab_chat:
+    if "history" not in st.session_state:
+        st.session_state.history = []
+    for role, text in st.session_state.history:
+        st.chat_message(role).write(text)
+    msg = st.chat_input("Ask BizBrain anything")
+    if msg:
+        st.chat_message("user").write(msg)
+        convo = "\n".join(f"{r}: {t}" for r, t in st.session_state.history[-8:])
+        reply = ask(f"{convo}\nuser: {msg}", PERSONAS[persona])
+        if reply:
+            st.chat_message("assistant").write(reply)
+            st.session_state.history += [("user", msg), ("assistant", reply)]
 
-    if selected_tool == "Student Productivity Toolkit":
-        student_productivity_toolkit()
-    elif selected_tool == "AI Content Generator":
-        ai_content_generator()
-    elif selected_tool == "BizBrain AI Chatbot":
-        bizbrain_ai_chatbot()
+with tab_write:
+    kind = st.selectbox("Write a", ["Formal letter", "Professional email", "Short story", "Blog post", "Social media post"])
+    topic = st.text_area("Topic, purpose or keywords", height=120)
+    if st.button("Generate", key="gen") and topic.strip():
+        with st.spinner("Writing..."):
+            out = ask(f"Write a {kind.lower()} about: {topic}")
+        if out:
+            st.markdown(out)
+            st.download_button("Download .txt", out, file_name="bizbrain_draft.txt")
 
-if __name__ == "__main__":
-    main()
+with tab_pdf:
+    files = st.file_uploader("Upload PDFs", type="pdf", accept_multiple_files=True)
+    for f in files or []:
+        text = "\n".join((p.extract_text() or "") for p in PdfReader(f).pages)
+        st.success(f"{f.name}: {len(text.split())} words extracted")
+        with st.expander("Extracted text"):
+            st.text_area(f.name, text, height=260)
+        if st.button(f"Summarize {f.name}", key="s" + f.name) and text.strip():
+            with st.spinner("Summarizing..."):
+                st.markdown(ask("Summarize this document in 6 bullet points:\n\n" + text[:20000]))
+
+with tab_csv:
+    up = st.file_uploader("Upload a CSV", type="csv")
+    if up:
+        df = pd.read_csv(up, encoding_errors="ignore")
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Rows", f"{len(df):,}"); c2.metric("Columns", len(df.columns)); c3.metric("Missing cells", int(df.isna().sum().sum()))
+        st.dataframe(df.head(100), use_container_width=True)
+        num = df.select_dtypes("number")
+        if not num.empty:
+            st.subheader("Summary statistics")
+            st.dataframe(num.describe().T, use_container_width=True)
+            col = st.selectbox("Chart a numeric column", num.columns)
+            st.bar_chart(num[col].dropna().reset_index(drop=True))
+        q = st.text_input("Ask a question about this data")
+        if st.button("Analyze", key="an") and q.strip():
+            ctx = f"Columns: {list(df.columns)}\nSample:\n{df.head(15).to_string()}\nStats:\n{num.describe().to_string() if not num.empty else ''}"
+            with st.spinner("Analyzing..."):
+                st.markdown(ask(f"Using this dataset summary, answer: {q}\n\n{ctx}"))
+
+with tab_img:
+    imgs = st.file_uploader("Upload images", type=["png", "jpg", "jpeg"], accept_multiple_files=True)
+    for f in imgs or []:
+        im = Image.open(f)
+        st.image(im, caption=f.name, width=360)
+        try:
+            import pytesseract
+            st.text_area("Extracted text", pytesseract.image_to_string(im), height=180, key=f.name)
+        except Exception:
+            st.caption("Text extraction is available on the hosted app.")
+
+st.caption("Built by Pooja J with Streamlit and Google Gemini.")
