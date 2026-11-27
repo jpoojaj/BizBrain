@@ -1,5 +1,7 @@
 # 🧠 BizBrain AI
 
+**Live demo:** https://pooja-bizbrain-ai.streamlit.app/
+
 An AI workspace for students and small teams: chat, writing, document and data tools in one Streamlit app, powered by Google Gemini.
 
 ## Features
