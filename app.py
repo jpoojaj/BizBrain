@@ -17,9 +17,10 @@ PERSONAS = {
 st.markdown("""<style>
 .hero{padding:1.8rem 2rem;border-radius:18px;background:linear-gradient(135deg,#6C5CE7,#00B8D4);color:#fff;margin-bottom:1.2rem}
 .hero h1{margin:0;font-size:2.1rem}.hero p{margin:.3rem 0 0;opacity:.95}
+.pjwm{position:fixed;bottom:14px;right:16px;z-index:9999;background:rgba(15,20,36,.82);color:#fff;padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.03em;border:1px solid rgba(255,255,255,.25);font-family:Inter,system-ui,Segoe UI,Arial,sans-serif}
 </style>
 <div class="hero"><h1>🧠 BizBrain AI</h1>
-<p>One workspace for chat, writing, documents and data, powered by Google Gemini.</p></div>""",
+<p>One workspace for chat, writing, documents and data, powered by Google Gemini. · Built by Pooja J</p></div><div class="pjwm">Pooja J · jpoojaj.github.io</div>""",
 unsafe_allow_html=True)
 
 
