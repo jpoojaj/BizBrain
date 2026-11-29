@@ -6,7 +6,7 @@ from pypdf import PdfReader
 from PIL import Image
 
 st.set_page_config(page_title="BizBrain AI", page_icon="🧠", layout="wide")
-st.markdown("""<style>.stApp::before{content:"";position:fixed;top:0;left:0;right:0;bottom:0;z-index:999990;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='220'><text x='20' y='130' transform='rotate(-24 180 110)' font-family='Arial,sans-serif' font-size='17' font-weight='700' fill='%23808080' fill-opacity='0.15'>Pooja J %C2%B7 jpoojaj.github.io</text></svg>")}</style>""", unsafe_allow_html=True)
+st.markdown("""<style>.stApp::before{content:"";position:fixed;top:0;left:0;right:0;bottom:0;z-index:999990;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='270'><text x='20' y='150' transform='rotate(-24 260 135)' font-family='Arial,sans-serif' font-size='18' font-weight='700' fill='%23333333' fill-opacity='0.2'>DEMO ONLY %C2%B7 Pooja J %C2%B7 jpoojaj.github.io</text></svg>")}</style>""", unsafe_allow_html=True)
 
 MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]
 PERSONAS = {
